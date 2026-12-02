@@ -19,7 +19,7 @@ export default async function StaffLayout({ children }: LayoutProps<'/'>) {
     <>
       <header className="sticky top-0 z-40 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-black/5 bg-white/85 px-4 py-3 backdrop-blur-md sm:px-6">
         <Link href="/" className="font-semibold tracking-tight text-foreground transition-opacity hover:opacity-80">
-          Cebuana All-Here
+          TraceLink
         </Link>
         <nav className="flex flex-1 flex-wrap items-center gap-1 text-sm">
           {NAV.filter((item) => item.roles.includes(staff.role)).map((item) => (

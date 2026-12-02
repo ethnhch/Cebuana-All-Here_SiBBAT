@@ -8,10 +8,10 @@ const geistSans = Geist({ variable: "--font-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Cebuana All-Here",
+  title: "TraceLink",
   description: "Staff-facing mule ring detector. Leads, not verdicts.",
-  applicationName: "Cebuana All-Here",
-  appleWebApp: { capable: true, title: "All-Here", statusBarStyle: "default" },
+  applicationName: "TraceLink",
+  appleWebApp: { capable: true, title: "TraceLink", statusBarStyle: "default" },
   icons: { apple: `${BASE_PATH}/icons/apple-touch-icon.png` },
 };
 export const viewport: Viewport = { themeColor: THEME_COLOR };

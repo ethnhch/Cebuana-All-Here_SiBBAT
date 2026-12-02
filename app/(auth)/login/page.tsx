@@ -14,7 +14,7 @@ export default function LoginPage() {
     <main className="flex flex-1 items-center justify-center p-4">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle>Cebuana All-Here</CardTitle>
+          <CardTitle>TraceLink</CardTitle>
           <CardDescription>Staff sign-in. Demo data is synthetic.</CardDescription>
         </CardHeader>
         <CardContent>

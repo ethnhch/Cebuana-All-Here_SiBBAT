@@ -6,70 +6,91 @@ import type { GraphLink, GraphNode } from '@/lib/detect/graph';
 import type { Tier } from '@/lib/detect/types';
 // Canvas library: browser only.
 const ForceGraph2D = dynamic(() => import('react-force-graph-2d'), { ssr: false });
-// Bright LED colors: green = Low, yellow = Watch, red = Review.
-const LED: Record<Tier, { rgb: [number, number, number]; core: string }> = {
-  Low: { rgb: [34, 255, 110], core: '#22ff6e' },
-  Watch: { rgb: [255, 225, 0], core: '#ffe100' },
-  Review: { rgb: [255, 40, 40], core: '#ff2828' },
+// Soft Notion-style fills, a little brighter. Green = Low, yellow = Watch, red = Review.
+const TIER_STYLE: Record<Tier, { fill: string; border: string; text: string }> = {
+  Low: { fill: '#86efac', border: '#16a34a', text: '#14532d' },
+  Watch: { fill: '#fde047', border: '#ca8a04', text: '#713f12' },
+  Review: { fill: '#fca5a5', border: '#dc2626', text: '#7f1d1d' },
 };
-const BACKGROUND = '#0b1220';
+const FONT = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
 const HEIGHT = 640;
 type Node = GraphNode & { x?: number; y?: number };
-const radiusOf = (txns: number) => 3.5 + Math.sqrt(txns) * 1.6;
-const rgba = ([r, g, b]: [number, number, number], a: number) => `rgba(${r},${g},${b},${a})`;
+const radiusOf = (txns: number) => 7 + Math.sqrt(txns) * 1.8;
+const dpr = () => (typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1);
 
-/** An LED: soft halo, glossy body, bright core and a small highlight. */
-function drawLed(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, tier: Tier) {
-  const { rgb, core } = LED[tier];
-  const halo = ctx.createRadialGradient(x, y, r * 0.6, x, y, r * 3.4);
-  halo.addColorStop(0, rgba(rgb, 0.6));
-  halo.addColorStop(0.4, rgba(rgb, 0.22));
-  halo.addColorStop(1, rgba(rgb, 0));
-  ctx.fillStyle = halo;
-  ctx.beginPath();
-  ctx.arc(x, y, r * 3.4, 0, 2 * Math.PI);
-  ctx.fill();
-
-  const body = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r);
-  body.addColorStop(0, '#ffffff');
-  body.addColorStop(0.35, core);
-  body.addColorStop(1, rgba(rgb.map((c) => Math.round(c * 0.55)) as [number, number, number], 1));
-  ctx.fillStyle = body;
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, 2 * Math.PI);
-  ctx.fill();
-  ctx.lineWidth = 0.6;
-  ctx.strokeStyle = rgba(rgb, 0.9);
-  ctx.stroke();
-
-  ctx.fillStyle = 'rgba(255,255,255,0.85)';
-  ctx.beginPath();
-  ctx.arc(x - r * 0.32, y - r * 0.34, r * 0.18, 0, 2 * Math.PI);
-  ctx.fill();
+/** Canvas shadows ignore zoom, so these are screen pixels. */
+function dropShadow(ctx: CanvasRenderingContext2D, strength = 1) {
+  ctx.shadowColor = `rgba(15, 23, 42, ${0.3 * strength})`;
+  ctx.shadowBlur = 10 * dpr();
+  ctx.shadowOffsetY = 3 * dpr();
 }
 
-function draw(node: Node, ctx: CanvasRenderingContext2D) {
+interface Line { text: string; px: number; weight: number; color: string }
+
+/** A white tag with text that stays the same size on screen at any zoom. */
+function tag(ctx: CanvasRenderingContext2D, cx: number, top: number, lines: Line[], scale: number, fill = '#ffffff') {
+  const pad = 6 / scale;
+  const widths = lines.map((l) => {
+    ctx.font = `${l.weight} ${l.px / scale}px ${FONT}`;
+    return ctx.measureText(l.text).width;
+  });
+  const w = Math.max(...widths) + pad * 2;
+  const h = lines.reduce((sum, l) => sum + (l.px * 1.3) / scale, 0) + pad * 1.4;
+  ctx.save();
+  dropShadow(ctx, 0.6);
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.roundRect(cx - w / 2, top, w, h, 5 / scale);
+  ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = '#d4d9e1';
+  ctx.lineWidth = 1 / scale;
+  ctx.beginPath();
+  ctx.roundRect(cx - w / 2, top, w, h, 5 / scale);
+  ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  let y = top + pad * 0.7;
+  for (const l of lines) {
+    const line = (l.px * 1.3) / scale;
+    ctx.font = `${l.weight} ${l.px / scale}px ${FONT}`;
+    ctx.fillStyle = l.color;
+    ctx.fillText(l.text, cx, y + line / 2);
+    y += line;
+  }
+}
+
+function draw(node: Node, ctx: CanvasRenderingContext2D, scale: number) {
   const { x = 0, y = 0 } = node;
   if (node.kind === 'sender') {
     ctx.beginPath();
-    ctx.fillStyle = '#94a3b8';
-    ctx.arc(x, y, 1.8, 0, 2 * Math.PI);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.arc(x, y, 2.4, 0, 2 * Math.PI);
     ctx.fill();
-  } else if (node.kind === 'cluster') {
-    drawLed(ctx, x, y, radiusOf(node.txns), node.tier);
-  } else {
-    ctx.fillStyle = '#e2e8f0';
-    ctx.strokeStyle = '#475569';
+    ctx.strokeStyle = '#94a3b8';
     ctx.lineWidth = 0.6;
-    ctx.beginPath();
-    ctx.roundRect(x - 8, y - 6, 16, 12, 2);
-    ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#0f172a';
-    ctx.font = 'bold 5px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(node.label, x, y);
+  } else if (node.kind === 'cluster') {
+    const r = radiusOf(node.txns);
+    const s = TIER_STYLE[node.tier];
+    ctx.save();
+    dropShadow(ctx);
+    ctx.beginPath();
+    ctx.fillStyle = s.fill;
+    ctx.arc(x, y, r, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.restore();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, 2 * Math.PI);
+    ctx.strokeStyle = s.border;
+    ctx.lineWidth = 1.6 / scale;
+    ctx.stroke();
+    tag(ctx, x, y + r + 5 / scale, [
+      { text: node.id, px: 13, weight: 700, color: '#0f172a' },
+      { text: `${node.tier} · ${node.score}`, px: 12, weight: 600, color: s.text },
+    ], scale);
+  } else {
+    tag(ctx, x, y - 11 / scale, [{ text: node.label, px: 13, weight: 700, color: '#334155' }], scale, '#f1f5f9');
   }
 }
 
@@ -85,33 +106,33 @@ export function NetworkGraph({ nodes, links, days }: { nodes: GraphNode[]; links
   return (
     <div
       ref={box}
-      className="overflow-hidden rounded-2xl border border-slate-700 shadow-[0_24px_60px_-12px_rgba(2,6,23,0.65),0_8px_20px_-8px_rgba(2,6,23,0.5)]"
-      style={{ backgroundColor: BACKGROUND }}
+      className="overflow-hidden rounded-2xl border bg-white shadow-[0_14px_36px_-10px_rgba(15,23,42,0.28),0_4px_10px_-4px_rgba(15,23,42,0.12)]"
     >
       {width > 0 && (
         <ForceGraph2D
           width={width}
           height={HEIGHT}
-          backgroundColor={BACKGROUND}
+          backgroundColor="#ffffff"
           graphData={{ nodes, links }}
-          nodeCanvasObject={(n, ctx) => draw(n as Node, ctx)}
-          nodePointerAreaPaint={(n, color, ctx) => {
+          nodeCanvasObject={(n, ctx, scale) => draw(n as Node, ctx, scale)}
+          nodePointerAreaPaint={(n, color, ctx, scale) => {
             const node = n as Node;
             const { x = 0, y = 0 } = node;
             ctx.fillStyle = color;
             if (node.kind === 'cluster') {
+              const r = radiusOf(node.txns);
               ctx.beginPath();
-              ctx.arc(x, y, radiusOf(node.txns) + 3, 0, 2 * Math.PI);
+              ctx.arc(x, y, r + 3, 0, 2 * Math.PI);
               ctx.fill();
-            } else ctx.fillRect(x - 8, y - 8, 16, 16);
+              ctx.fillRect(x - 45 / scale, y + r + 3 / scale, 90 / scale, 38 / scale); // the name tag is clickable too
+            }
+            // Senders and branches get no hit area, so only clickable nodes react to the mouse.
           }}
           nodeLabel={(n) => {
             const node = n as Node;
-            return node.kind === 'cluster'
-              ? `${node.id} · ${node.tier} · score ${node.score} · click to open`
-              : node.kind === 'branch' ? `Branch ${node.label}` : 'Sender';
+            return node.kind === 'cluster' ? `${node.id} · ${node.tier} · score ${node.score} · click to open` : '';
           }}
-          linkColor={() => 'rgba(148,163,184,0.28)'}
+          linkColor={() => 'rgba(100,116,139,0.35)'}
           linkWidth={(l) => Math.min(4, 0.3 + (l as GraphLink).amount / 40_000)}
           onNodeClick={(n) => {
             const node = n as Node;

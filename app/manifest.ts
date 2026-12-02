@@ -3,8 +3,8 @@ import { BASE_PATH, THEME_COLOR } from '@/lib/pwa';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Cebuana All-Here',
-    short_name: 'All-Here',
+    name: 'TraceLink',
+    short_name: 'TraceLink',
     description: 'Staff-facing mule ring detector. Leads, not verdicts.',
     start_url: `${BASE_PATH}/`,
     scope: `${BASE_PATH}/`,
