@@ -40,25 +40,21 @@ export default async function ResultsPage() {
           </Card>
         ))}
       </div>
-      <Card className="p-0">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="border-b border-primary/10 bg-primary/5 text-left text-xs font-semibold uppercase tracking-wide text-primary">
-              <tr><th className="px-4 py-3">Case</th><th className="px-4 py-3">Pattern</th><th className="px-4 py-3">Rule result</th><th className="px-4 py-3">Outcome</th></tr>
-            </thead>
-            <tbody className="divide-y divide-primary/10">
-              {card.results.map((r) => (
-                <tr key={r.label} className="transition-colors hover:bg-primary/4">
-                  <td className="px-4 py-2.5 font-mono font-medium">{r.label}</td>
-                  <td className="px-4 py-2.5">{NAMES[r.label] ?? r.label}</td>
-                  <td className="px-4 py-2.5"><TierBadge tier={r.tier} score={r.score} /></td>
-                  <td className="px-4 py-2.5 font-medium">{r.label.startsWith('P') ? (r.detected ? 'Caught' : 'Missed') : r.detected ? 'Flagged' : 'Not detected'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+      <table className="w-full text-sm">
+        <thead className="text-left text-muted-foreground">
+          <tr><th className="py-2">Case</th><th>Pattern</th><th>Rule result</th><th>Outcome</th></tr>
+        </thead>
+        <tbody>
+          {card.results.map((r) => (
+            <tr key={r.label} className="border-t">
+              <td className="py-2 font-mono">{r.label}</td>
+              <td>{NAMES[r.label] ?? r.label}</td>
+              <td><TierBadge tier={r.tier} score={r.score} /></td>
+              <td>{r.label.startsWith('P') ? (r.detected ? 'Caught' : 'Missed') : r.detected ? 'Flagged' : 'Not detected'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
