@@ -2,6 +2,9 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { supabasePublicKey, supabaseUrl } from './lib/supabase/env';
 
+// Reachable without signing in: the login page and what the service worker needs.
+const PUBLIC_PATHS = ['/login', '/~offline', '/serwist/'];
+
 /** Refreshes the Supabase session cookie and sends signed-out visitors to /login. */
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -18,7 +21,7 @@ export async function proxy(request: NextRequest) {
   });
 
   const { data: { user } } = await db.auth.getUser();
-  const isPublic = request.nextUrl.pathname.startsWith('/login') || request.nextUrl.pathname.startsWith('/offline');
+  const isPublic = PUBLIC_PATHS.some((p) => request.nextUrl.pathname.startsWith(p));
 
   if (!user && !isPublic) {
     const login = request.nextUrl.clone();

@@ -1,0 +1,254 @@
+{
+  "generatedFrom": "SEED=42, synthetic data",
+  "branches": [
+    {
+      "id": "MKT",
+      "name": "Makati",
+      "city": "Makati",
+      "lat": 14.5547,
+      "lng": 121.0244
+    },
+    {
+      "id": "QC",
+      "name": "Quezon City",
+      "city": "Quezon City",
+      "lat": 14.676,
+      "lng": 121.0437
+    },
+    {
+      "id": "CEB",
+      "name": "Cebu",
+      "city": "Cebu City",
+      "lat": 10.3157,
+      "lng": 123.8854
+    },
+    {
+      "id": "DVO",
+      "name": "Davao",
+      "city": "Davao City",
+      "lat": 7.1907,
+      "lng": 125.4553
+    }
+  ],
+  "clusters": [
+    {
+      "id": "C-e57aaecb",
+      "tier": "Review",
+      "score": 75,
+      "hits": [
+        {
+          "rule": "R1",
+          "points": 35,
+          "reason": "9 distinct senders in 7 days, 9 of them one-time"
+        },
+        {
+          "rule": "R2",
+          "points": 25,
+          "reason": "Claimed at 3 branches within 48 hours"
+        },
+        {
+          "rule": "R3",
+          "points": 15,
+          "reason": "9 claims picked up within 30 minutes of availability"
+        }
+      ],
+      "stats": {
+        "senders": 9,
+        "branches": 3,
+        "txns": 9,
+        "windowHours": 32,
+        "totalAmount": 50700,
+        "branchIds": [
+          "CEB",
+          "MKT",
+          "QC"
+        ],
+        "lastActivity": "2026-11-26T16:23:00.000Z"
+      }
+    },
+    {
+      "id": "C-38087fbe",
+      "tier": "Watch",
+      "score": 55,
+      "hits": [
+        {
+          "rule": "R1",
+          "points": 35,
+          "reason": "6 distinct senders in 7 days, 6 of them one-time"
+        },
+        {
+          "rule": "R5",
+          "points": 20,
+          "reason": "3 receiver IDs linked through shared one-time senders"
+        }
+      ],
+      "stats": {
+        "senders": 6,
+        "branches": 2,
+        "txns": 12,
+        "windowHours": 72,
+        "totalAmount": 61250,
+        "branchIds": [
+          "MKT",
+          "QC"
+        ],
+        "lastActivity": "2026-11-19T14:52:00.000Z"
+      }
+    },
+    {
+      "id": "C-cc6b7c32",
+      "tier": "Watch",
+      "score": 50,
+      "hits": [
+        {
+          "rule": "R1",
+          "points": 35,
+          "reason": "6 distinct senders in 7 days, 6 of them one-time"
+        },
+        {
+          "rule": "R3",
+          "points": 15,
+          "reason": "6 claims picked up within 30 minutes of availability"
+        }
+      ],
+      "stats": {
+        "senders": 6,
+        "branches": 2,
+        "txns": 6,
+        "windowHours": 60,
+        "totalAmount": 27000,
+        "branchIds": [
+          "CEB",
+          "MKT"
+        ],
+        "lastActivity": "2026-11-13T20:03:00.000Z"
+      }
+    },
+    {
+      "id": "C-bf5a2202",
+      "tier": "Watch",
+      "score": 40,
+      "hits": [
+        {
+          "rule": "R2",
+          "points": 25,
+          "reason": "Claimed at 3 branches within 48 hours"
+        },
+        {
+          "rule": "R3",
+          "points": 15,
+          "reason": "4 claims picked up within 30 minutes of availability"
+        }
+      ],
+      "stats": {
+        "senders": 2,
+        "branches": 3,
+        "txns": 10,
+        "windowHours": 506,
+        "totalAmount": 53150,
+        "branchIds": [
+          "CEB",
+          "MKT",
+          "QC"
+        ],
+        "lastActivity": "2026-11-30T08:33:00.000Z"
+      }
+    },
+    {
+      "id": "C-5ce9d3b5",
+      "tier": "Watch",
+      "score": 30,
+      "hits": [
+        {
+          "rule": "R4",
+          "points": 30,
+          "reason": "4 transfers just under the ₱50,000 demo threshold within 5 days"
+        }
+      ],
+      "stats": {
+        "senders": 1,
+        "branches": 1,
+        "txns": 4,
+        "windowHours": 102,
+        "totalAmount": 191234,
+        "branchIds": [
+          "CEB"
+        ],
+        "lastActivity": "2026-11-10T15:37:00.000Z"
+      }
+    },
+    {
+      "id": "C-a1ce4e11",
+      "tier": "Watch",
+      "score": 30,
+      "hits": [
+        {
+          "rule": "R4",
+          "points": 30,
+          "reason": "4 transfers just under the ₱50,000 demo threshold within 5 days"
+        }
+      ],
+      "stats": {
+        "senders": 1,
+        "branches": 1,
+        "txns": 4,
+        "windowHours": 98,
+        "totalAmount": 195730,
+        "branchIds": [
+          "DVO"
+        ],
+        "lastActivity": "2026-11-19T18:28:00.000Z"
+      }
+    }
+  ],
+  "results": [
+    {
+      "label": "D1",
+      "tier": "Low",
+      "score": 0,
+      "detected": false
+    },
+    {
+      "label": "D2",
+      "tier": "Low",
+      "score": 0,
+      "detected": false
+    },
+    {
+      "label": "D3",
+      "tier": "Low",
+      "score": 0,
+      "detected": false
+    },
+    {
+      "label": "M1",
+      "tier": "Low",
+      "score": 0,
+      "detected": false
+    },
+    {
+      "label": "P1",
+      "tier": "Review",
+      "score": 75,
+      "detected": true
+    },
+    {
+      "label": "P2",
+      "tier": "Watch",
+      "score": 30,
+      "detected": true
+    },
+    {
+      "label": "P4",
+      "tier": "Watch",
+      "score": 55,
+      "detected": true
+    },
+    {
+      "label": "P5",
+      "tier": "Watch",
+      "score": 50,
+      "detected": true
+    }
+  ]
+}
