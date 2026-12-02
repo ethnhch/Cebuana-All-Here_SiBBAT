@@ -63,6 +63,31 @@ function tag(ctx: CanvasRenderingContext2D, cx: number, top: number, lines: Line
   }
 }
 
+/** Room each big node needs, including its name tag below it. */
+const spaceFor = (n: Node) => (n.kind === 'cluster' ? radiusOf(n.txns) + 26 : n.kind === 'branch' ? 22 : 0);
+
+/** Pushes clusters and branches apart until their circles and tags no longer overlap. */
+function collide() {
+  let big: (Node & { vx?: number; vy?: number })[] = [];
+  const force = (alpha: number) => {
+    for (let i = 0; i < big.length; i++) {
+      for (let j = i + 1; j < big.length; j++) {
+        const a = big[i], b = big[j];
+        let dx = (b.x ?? 0) - (a.x ?? 0), dy = (b.y ?? 0) - (a.y ?? 0);
+        let dist = Math.hypot(dx, dy);
+        const min = spaceFor(a) + spaceFor(b);
+        if (dist >= min) continue;
+        if (dist === 0) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; dist = Math.hypot(dx, dy); }
+        const push = ((min - dist) / dist) * 0.5 * Math.max(alpha, 0.1);
+        a.vx = (a.vx ?? 0) - dx * push; a.vy = (a.vy ?? 0) - dy * push;
+        b.vx = (b.vx ?? 0) + dx * push; b.vy = (b.vy ?? 0) + dy * push;
+      }
+    }
+  };
+  force.initialize = (nodes: object[]) => { big = (nodes as Node[]).filter((n) => n.kind !== 'sender'); };
+  return force;
+}
+
 /** True when a graph point is inside the visible canvas (with a margin so tags are not cut off). */
 function onScreen(ctx: CanvasRenderingContext2D, x: number, y: number) {
   const t = ctx.getTransform();
@@ -134,16 +159,22 @@ export function NetworkGraph({ nodes, links, days }: { nodes: GraphNode[]; links
   const [zoomedIn, setZoomedIn] = useState(false);
   // Keep the same node objects while the data is unchanged, so opening a case does not reshuffle the layout.
   const dataKey = nodes.map((n) => (n.kind === 'cluster' ? `${n.id}:${n.tier}:${n.score}:${n.txns}` : n.id)).join('|') + `#${links.length}#${days}`;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const data = useMemo(() => ({ nodes, links }), [dataKey]);
+  const data = useMemo(() => {
+    // Later nodes paint on top, on screen and in the hidden click map. Clusters go last so nothing covers them.
+    const rank = (n: GraphNode) => (n.kind === 'sender' ? 0 : n.kind === 'branch' ? 1 : 2);
+    return { nodes: [...nodes].sort((a, b) => rank(a) - rank(b)), links };
+    // dataKey covers nodes and links; new arrays with the same content must not restart the layout.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dataKey]);
   useEffect(() => { fitted.current = false; }, [dataKey]);
-  /** More room between nodes: clusters push hardest so their name tags do not overlap. Runs once. */
+  /** More room between nodes, and clusters and branches can never overlap. Runs once. */
   const spread = () => {
     const fg = graph.current;
     if (spreadDone.current || !fg) return;
     spreadDone.current = true;
-    fg.d3Force('charge')?.strength((n: object) => ((n as Node).kind === 'cluster' ? -520 : (n as Node).kind === 'branch' ? -260 : -70)).distanceMax(420);
-    fg.d3Force('link')?.distance(80);
+    fg.d3Force('charge')?.strength((n: object) => ((n as Node).kind === 'cluster' ? -900 : (n as Node).kind === 'branch' ? -450 : -90)).distanceMax(600);
+    fg.d3Force('link')?.distance(120);
+    fg.d3Force('collide', collide());
     fg.d3ReheatSimulation();
   };
   useEffect(() => {
@@ -172,12 +203,12 @@ export function NetworkGraph({ nodes, links, days }: { nodes: GraphNode[]; links
             ctx.beginPath();
             if (node.kind === 'cluster') {
               const r = radiusOf(node.txns);
-              ctx.arc(x, y, r + 3, 0, 2 * Math.PI);
+              ctx.arc(x, y, r + 4, 0, 2 * Math.PI);
               ctx.fill();
               if (scale >= LABEL_ZOOM) ctx.fillRect(x - 45 / scale, y + r + 3 / scale, 90 / scale, 38 / scale); // the name tag is clickable too
             } else {
-              // Senders and branches are draggable too, so give them a comfortable grab area.
-              ctx.arc(x, y, node.kind === 'branch' ? 9 : 6, 0, 2 * Math.PI);
+              // Small grab areas, just the dot or square, so they never cover a cluster.
+              ctx.arc(x, y, node.kind === 'branch' ? 6 : 3.5, 0, 2 * Math.PI);
               ctx.fill();
             }
           }}
@@ -194,7 +225,7 @@ export function NetworkGraph({ nodes, links, days }: { nodes: GraphNode[]; links
             const node = n as Node;
             if (node.kind === 'cluster') router.push(`?days=${days}&case=${node.id}`, { scroll: false });
           }}
-          cooldownTicks={220}
+          cooldownTicks={300}
           onZoom={({ k }) => setZoomedIn(k >= LABEL_ZOOM)}
           onEngineStop={() => {
             if (fitted.current) return;
