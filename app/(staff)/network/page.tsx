@@ -41,7 +41,7 @@ function Legend() {
         <Row
           icon={<span className="rounded-md border bg-white px-1.5 py-0.5 text-[10px] font-bold shadow-sm">ID</span>}
           title="Name tag"
-          text="Cluster ID and score under each circle. Same as clicking the circle."
+          text="Cluster ID and score. Appears when you zoom in. Same as clicking the circle."
           clickable
         />
         <Row icon={<span className="mt-1.5 block size-2.5 rounded-full border border-slate-400 bg-slate-300" />} title="Sender" text="A person who sent money to a receiver." clickable={false} />
@@ -53,7 +53,7 @@ function Legend() {
         />
         <Row icon={<span className="mt-2.5 block h-0.5 w-8 rounded bg-slate-400" />} title="Line" text="Money moved. Thicker means more pesos." clickable={false} />
       </ul>
-      <p className="border-t pt-3 text-xs text-muted-foreground">A bigger circle means more claims. A flag is a lead for review, not a verdict.</p>
+      <p className="border-t pt-3 text-xs text-muted-foreground">A bigger circle means more claims. Drag any node to move it. A flag is a lead for review, not a verdict.</p>
     </aside>
   );
 }

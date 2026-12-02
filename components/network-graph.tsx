@@ -1,7 +1,8 @@
 'use client';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ForceGraphMethods } from 'react-force-graph-2d';
 import type { GraphLink, GraphNode } from '@/lib/detect/graph';
 import type { Tier } from '@/lib/detect/types';
 // Canvas library: browser only.
@@ -14,6 +15,8 @@ const TIER_STYLE: Record<Tier, { fill: string; border: string; text: string }> =
 };
 const FONT = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
 const HEIGHT = 640;
+/** Names appear once you zoom in past this level. */
+const LABEL_ZOOM = 1.5;
 type Node = GraphNode & { x?: number; y?: number };
 const radiusOf = (txns: number) => 7 + Math.sqrt(txns) * 1.8;
 const dpr = () => (typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1);
@@ -60,8 +63,18 @@ function tag(ctx: CanvasRenderingContext2D, cx: number, top: number, lines: Line
   }
 }
 
+/** True when a graph point is inside the visible canvas (with a margin so tags are not cut off). */
+function onScreen(ctx: CanvasRenderingContext2D, x: number, y: number) {
+  const t = ctx.getTransform();
+  const sx = t.a * x + t.c * y + t.e;
+  const sy = t.b * x + t.d * y + t.f;
+  const margin = 80 * dpr();
+  return sx > -margin && sy > -margin && sx < ctx.canvas.width + margin && sy < ctx.canvas.height + margin;
+}
+
 function draw(node: Node, ctx: CanvasRenderingContext2D, scale: number) {
   const { x = 0, y = 0 } = node;
+  const showNames = scale >= LABEL_ZOOM && onScreen(ctx, x, y);
   if (node.kind === 'sender') {
     ctx.beginPath();
     ctx.fillStyle = '#cbd5e1';
@@ -85,19 +98,54 @@ function draw(node: Node, ctx: CanvasRenderingContext2D, scale: number) {
     ctx.strokeStyle = s.border;
     ctx.lineWidth = 1.6 / scale;
     ctx.stroke();
-    tag(ctx, x, y + r + 5 / scale, [
-      { text: node.id, px: 13, weight: 700, color: '#0f172a' },
-      { text: `${node.tier} · ${node.score}`, px: 12, weight: 600, color: s.text },
-    ], scale);
-  } else {
+    if (showNames) {
+      tag(ctx, x, y + r + 5 / scale, [
+        { text: node.id, px: 13, weight: 700, color: '#0f172a' },
+        { text: `${node.tier} · ${node.score}`, px: 12, weight: 600, color: s.text },
+      ], scale);
+    }
+  } else if (showNames) {
     tag(ctx, x, y - 11 / scale, [{ text: node.label, px: 13, weight: 700, color: '#334155' }], scale, '#f1f5f9');
+  } else {
+    // Zoomed out: a small square instead of a text tag.
+    ctx.save();
+    dropShadow(ctx, 0.6);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.roundRect(x - 4.5, y - 4.5, 9, 9, 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.roundRect(x - 4.5, y - 4.5, 9, 9, 2);
+    ctx.stroke();
   }
 }
 
 export function NetworkGraph({ nodes, links, days }: { nodes: GraphNode[]; links: GraphLink[]; days: number }) {
   const router = useRouter();
   const box = useRef<HTMLDivElement>(null);
+  // The library only accepts a ref object. It is filled in once the graph has loaded.
+  const graph = useRef<ForceGraphMethods>(null as unknown as ForceGraphMethods);
+  const spreadDone = useRef(false);
+  const fitted = useRef(false);
   const [width, setWidth] = useState(0);
+  const [zoomedIn, setZoomedIn] = useState(false);
+  // Keep the same node objects while the data is unchanged, so opening a case does not reshuffle the layout.
+  const dataKey = nodes.map((n) => (n.kind === 'cluster' ? `${n.id}:${n.tier}:${n.score}:${n.txns}` : n.id)).join('|') + `#${links.length}#${days}`;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const data = useMemo(() => ({ nodes, links }), [dataKey]);
+  useEffect(() => { fitted.current = false; }, [dataKey]);
+  /** More room between nodes: clusters push hardest so their name tags do not overlap. Runs once. */
+  const spread = () => {
+    const fg = graph.current;
+    if (spreadDone.current || !fg) return;
+    spreadDone.current = true;
+    fg.d3Force('charge')?.strength((n: object) => ((n as Node).kind === 'cluster' ? -520 : (n as Node).kind === 'branch' ? -260 : -70)).distanceMax(420);
+    fg.d3Force('link')?.distance(80);
+    fg.d3ReheatSimulation();
+  };
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
     if (box.current) observer.observe(box.current);
@@ -106,31 +154,39 @@ export function NetworkGraph({ nodes, links, days }: { nodes: GraphNode[]; links
   return (
     <div
       ref={box}
-      className="overflow-hidden rounded-2xl border bg-white shadow-[0_14px_36px_-10px_rgba(15,23,42,0.28),0_4px_10px_-4px_rgba(15,23,42,0.12)]"
+      className="relative overflow-hidden rounded-2xl border bg-white shadow-[0_14px_36px_-10px_rgba(15,23,42,0.28),0_4px_10px_-4px_rgba(15,23,42,0.12)]"
     >
       {width > 0 && (
         <ForceGraph2D
+          ref={graph}
+          onEngineTick={spread}
           width={width}
           height={HEIGHT}
           backgroundColor="#ffffff"
-          graphData={{ nodes, links }}
+          graphData={data}
           nodeCanvasObject={(n, ctx, scale) => draw(n as Node, ctx, scale)}
           nodePointerAreaPaint={(n, color, ctx, scale) => {
             const node = n as Node;
             const { x = 0, y = 0 } = node;
             ctx.fillStyle = color;
+            ctx.beginPath();
             if (node.kind === 'cluster') {
               const r = radiusOf(node.txns);
-              ctx.beginPath();
               ctx.arc(x, y, r + 3, 0, 2 * Math.PI);
               ctx.fill();
-              ctx.fillRect(x - 45 / scale, y + r + 3 / scale, 90 / scale, 38 / scale); // the name tag is clickable too
+              if (scale >= LABEL_ZOOM) ctx.fillRect(x - 45 / scale, y + r + 3 / scale, 90 / scale, 38 / scale); // the name tag is clickable too
+            } else {
+              // Senders and branches are draggable too, so give them a comfortable grab area.
+              ctx.arc(x, y, node.kind === 'branch' ? 9 : 6, 0, 2 * Math.PI);
+              ctx.fill();
             }
-            // Senders and branches get no hit area, so only clickable nodes react to the mouse.
           }}
+          showPointerCursor={(n) => (n as Node).kind === 'cluster'}
           nodeLabel={(n) => {
             const node = n as Node;
-            return node.kind === 'cluster' ? `${node.id} · ${node.tier} · score ${node.score} · click to open` : '';
+            return node.kind === 'cluster'
+              ? `${node.id} · ${node.tier} · score ${node.score} · click to open`
+              : node.kind === 'branch' ? `Branch ${node.label}` : 'Sender';
           }}
           linkColor={() => 'rgba(100,116,139,0.35)'}
           linkWidth={(l) => Math.min(4, 0.3 + (l as GraphLink).amount / 40_000)}
@@ -138,8 +194,19 @@ export function NetworkGraph({ nodes, links, days }: { nodes: GraphNode[]; links
             const node = n as Node;
             if (node.kind === 'cluster') router.push(`?days=${days}&case=${node.id}`, { scroll: false });
           }}
-          cooldownTicks={120}
+          cooldownTicks={220}
+          onZoom={({ k }) => setZoomedIn(k >= LABEL_ZOOM)}
+          onEngineStop={() => {
+            if (fitted.current) return;
+            fitted.current = true;
+            graph.current?.zoomToFit(400, 70);
+          }}
         />
+      )}
+      {width > 0 && !zoomedIn && (
+        <div className="pointer-events-none absolute top-3 left-3 rounded-full border bg-white/90 px-3 py-1 text-xs font-medium text-slate-600 shadow-sm">
+          Scroll to zoom in and see names
+        </div>
       )}
     </div>
   );
