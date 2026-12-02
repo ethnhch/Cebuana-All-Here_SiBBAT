@@ -2,11 +2,11 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { AiSummary } from '@/components/ai-summary';
 import { DecisionForm } from '@/components/decision-form';
 import { TierBadge } from '@/components/tier-badge';
 import { Badge } from '@/components/ui/badge';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { templateSummary } from '@/lib/ai/template';
 import { shortToken } from '@/lib/cases';
 import type { CaseDetail } from '@/lib/supabase/queries';
 
@@ -39,8 +39,6 @@ export function CaseDrawer({ detail }: { detail: CaseDetail | null }) {
 }
 
 function CaseBody({ detail: d }: { detail: CaseDetail }) {
-  const summary = templateSummary(d);
-
   return (
     <>
       <SheetHeader>
@@ -76,11 +74,7 @@ function CaseBody({ detail: d }: { detail: CaseDetail }) {
         </Section>
 
         <Section title="Summary">
-          <div className="space-y-1 rounded-md border bg-muted/40 p-3 text-sm">
-            <Badge variant="outline">Template · advisory</Badge>
-            <p>{summary.observed} {summary.whyItMatches}</p>
-            <p className="font-medium">Suggested next step: {summary.nextStep}</p>
-          </div>
+          <AiSummary key={`${d.id}-${d.score}`} clusterId={d.id} />
         </Section>
 
         <Section title={`Receivers (${d.receiverTokens.length}) and branches`}>
