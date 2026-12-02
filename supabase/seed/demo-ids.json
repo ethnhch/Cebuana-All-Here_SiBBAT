@@ -1,0 +1,62 @@
+[
+  {
+    "label": "P1",
+    "description": "Fan-in mule ring",
+    "rawId": "UMID-6486-1526842"
+  },
+  {
+    "label": "P2",
+    "description": "Structuring pair 1",
+    "rawId": "UMID-0772-2302959"
+  },
+  {
+    "label": "P2",
+    "description": "Structuring pair 2",
+    "rawId": "UMID-1631-3052437"
+  },
+  {
+    "label": "P4",
+    "description": "ID rotation collector, ID 1 of 3",
+    "rawId": "UMID-2359-4887001"
+  },
+  {
+    "label": "P4",
+    "description": "ID rotation collector, ID 2 of 3",
+    "rawId": "UMID-5679-8688534"
+  },
+  {
+    "label": "P4",
+    "description": "ID rotation collector, ID 3 of 3",
+    "rawId": "UMID-8639-6381300"
+  },
+  {
+    "label": "P5",
+    "description": "Rapid cash-out repeater",
+    "rawId": "UMID-3843-5868612"
+  },
+  {
+    "label": "D1",
+    "description": "Family receiver (Dela Cruz household)",
+    "rawId": "UMID-0748-7491156"
+  },
+  {
+    "label": "D1",
+    "description": "Family sibling (Dela Cruz household)",
+    "rawId": "UMID-2721-6652957"
+  },
+  {
+    "label": "D2",
+    "description": "Small shop",
+    "rawId": "UMID-5465-6869998"
+  },
+  {
+    "label": "D3",
+    "description": "Remittance agent",
+    "rawId": "UMID-1586-5858464"
+  },
+  {
+    "label": "M1",
+    "description": "Known miss: fresh-ID collector",
+    "rawId": "UMID-8955-3820601"
+  }
+]

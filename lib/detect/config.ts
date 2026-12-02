@@ -11,6 +11,8 @@ export const DEFAULT_CONFIG = {
   r5: { points: 20 },
   merge: { minShared: 2, oneTimeMaxTxns: 2 },
   tiers: { watch: 30, review: 60 },
+  // Used by the database (teller actions, flag expiry), not by detect().
+  feedback: { boost: 15, flagExpiryDays: 30 },
 };
 
 export type DetectConfig = typeof DEFAULT_CONFIG;
