@@ -2,12 +2,13 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { AiSummary } from '@/components/ai-summary';
 import { DecisionForm } from '@/components/decision-form';
 import { TierBadge } from '@/components/tier-badge';
 import { Badge } from '@/components/ui/badge';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { shortToken } from '@/lib/cases';
+import { summarize } from '@/lib/detect/summary';
+import { BASE_PATH } from '@/lib/paths';
 import type { CaseDetail } from '@/lib/supabase/queries';
 
 const peso = (n: number) => `₱${n.toLocaleString('en-PH')}`;
@@ -24,7 +25,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /** Opens when the URL has ?case=<id>. Closing drops the param so back/forward work. */
-export function CaseDrawer({ detail }: { detail: CaseDetail | null }) {
+export function CaseDrawer({ detail, canDecide = true }: { detail: CaseDetail | null; canDecide?: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
   const close = () => router.push(pathname, { scroll: false });
@@ -32,13 +33,15 @@ export function CaseDrawer({ detail }: { detail: CaseDetail | null }) {
   return (
     <Sheet open={detail !== null} onOpenChange={(open) => !open && close()}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
-        {detail && <CaseBody detail={detail} />}
+        {detail && <CaseBody detail={detail} canDecide={canDecide} />}
       </SheetContent>
     </Sheet>
   );
 }
 
-function CaseBody({ detail: d }: { detail: CaseDetail }) {
+function CaseBody({ detail: d, canDecide }: { detail: CaseDetail; canDecide: boolean }) {
+  const summary = summarize({ ...d, escalations: d.actions.filter((a) => a.action !== 'Cleared').length });
+
   return (
     <>
       <SheetHeader>
@@ -74,7 +77,12 @@ function CaseBody({ detail: d }: { detail: CaseDetail }) {
         </Section>
 
         <Section title="Summary">
-          <AiSummary key={`${d.id}-${d.score}`} clusterId={d.id} />
+          <div className="space-y-2 rounded-md border bg-muted/40 p-3 text-sm">
+            <Badge variant="outline">Predefined summary · advisory</Badge>
+            <p>{summary.observed}</p>
+            <p>{summary.whyItMatches}</p>
+            <p className="font-medium">Suggested next step: {summary.nextStep}</p>
+          </div>
         </Section>
 
         <Section title={`Receivers (${d.receiverTokens.length}) and branches`}>
@@ -108,12 +116,15 @@ function CaseBody({ detail: d }: { detail: CaseDetail }) {
         </Section>
 
         <Section title="Decision">
-          <DecisionForm key={`${d.id}-${d.reviews.length}`} detail={d} />
+          {canDecide && <DecisionForm key={`${d.id}-${d.reviews.length}`} detail={d} />}
           {d.reviews.map((r) => (
             <p key={r.createdAt} className="text-xs text-muted-foreground">
               {when(r.createdAt)} · {r.status}{r.fraudType && ` · ${r.fraudType}`}{r.pesoLoss ? ` · ${peso(r.pesoLoss)}` : ''}
             </p>
           ))}
+          <a href={`${BASE_PATH}/api/cases/${d.id}/export`} className="inline-block text-sm underline underline-offset-4">
+            Export case summary (.md) for compliance
+          </a>
         </Section>
       </div>
     </>
