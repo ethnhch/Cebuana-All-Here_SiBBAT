@@ -62,6 +62,16 @@ function tag(ctx: CanvasRenderingContext2D, cx: number, top: number, lines: Line
   }
 }
 
+/**
+ * Click area, in graph units. Never smaller than a comfortable size on screen, whatever the zoom,
+ * and a little bigger than the drawn node when zoomed in. Clusters paint last, so they win any overlap.
+ */
+const MIN_HIT_PX = { cluster: 16, branch: 14, sender: 10 } as const;
+function hitRadius(node: Node, scale: number) {
+  const drawn = node.kind === 'cluster' ? radiusOf(node.txns) : node.kind === 'branch' ? 7 : 2.4;
+  return Math.max(drawn + 4 / scale, MIN_HIT_PX[node.kind] / scale);
+}
+
 /** Room each big node needs, including its name tag below it. */
 const spaceFor = (n: Node) => (n.kind === 'cluster' ? radiusOf(n.txns) + 26 : n.kind === 'branch' ? 22 : 0);
 
@@ -220,15 +230,11 @@ export function NetworkGraph({ nodes, links, days, selectedId = null, onNodeClic
             const { x = 0, y = 0 } = node;
             ctx.fillStyle = color;
             ctx.beginPath();
-            if (node.kind === 'cluster') {
-              const r = radiusOf(node.txns);
-              ctx.arc(x, y, r + 4, 0, 2 * Math.PI);
-              ctx.fill();
-              if (scale >= LABEL_ZOOM) ctx.fillRect(x - 45 / scale, y + r + 3 / scale, 90 / scale, 38 / scale); // the name tag is clickable too
-            } else {
-              // Clusters paint after these, so a bigger area here can never cover a cluster.
-              ctx.arc(x, y, node.kind === 'branch' ? 9 : 5, 0, 2 * Math.PI);
-              ctx.fill();
+            ctx.arc(x, y, hitRadius(node, scale), 0, 2 * Math.PI);
+            ctx.fill();
+            if (node.kind === 'cluster' && scale >= LABEL_ZOOM) {
+              // The name tag under the circle is clickable too.
+              ctx.fillRect(x - 45 / scale, y + radiusOf(node.txns) + 3 / scale, 90 / scale, 38 / scale);
             }
           }}
           showPointerCursor
