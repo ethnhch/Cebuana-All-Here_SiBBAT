@@ -1,6 +1,6 @@
 'use client';
 import dynamic from 'next/dynamic';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import type { ForceGraphMethods } from 'react-force-graph-2d';
 import type { GraphLink, GraphNode } from '@/lib/detect/graph';
 import type { Tier } from '@/lib/detect/types';
@@ -70,6 +70,28 @@ const MIN_HIT_PX = { cluster: 16, branch: 14, sender: 10 } as const;
 function hitRadius(node: Node, scale: number) {
   const drawn = node.kind === 'cluster' ? radiusOf(node.txns) : node.kind === 'branch' ? 7 : 2.4;
   return Math.max(drawn + 4 / scale, MIN_HIT_PX[node.kind] / scale);
+}
+
+/**
+ * The node under a graph point, found from node positions rather than the library's hover state,
+ * so clicks work even when hover detection lags or misses. The nearest node wins any overlap.
+ */
+function nodeAt(nodes: Node[], gx: number, gy: number, scale: number): Node | null {
+  let best: Node | null = null;
+  let bestFit = Infinity;
+  for (const n of nodes) {
+    if (n.x === undefined || n.y === undefined) continue;
+    const reach = hitRadius(n, scale);
+    let d = Math.hypot(gx - n.x, gy - n.y);
+    if (n.kind === 'cluster' && scale >= LABEL_ZOOM) {
+      // The name tag under the circle counts as part of the node.
+      const top = n.y + radiusOf(n.txns) + 3 / scale;
+      if (Math.abs(gx - n.x) <= 45 / scale && gy >= top && gy <= top + 38 / scale) d = Math.min(d, reach * 0.5);
+    }
+    const fit = d / reach;
+    if (fit <= 1 && fit < bestFit) { best = n; bestFit = fit; }
+  }
+  return best;
 }
 
 /** Room each big node needs, including its name tag below it. */
@@ -182,6 +204,8 @@ export function NetworkGraph({ nodes, links, days, selectedId = null, onNodeClic
   const fitted = useRef(false);
   const [width, setWidth] = useState(0);
   const [zoomedIn, setZoomedIn] = useState(false);
+  const [hovering, setHovering] = useState(false);
+  const down = useRef<{ x: number; y: number } | null>(null);
   // Keep the same node objects while the data is unchanged, so opening a case does not reshuffle the layout.
   const dataKey = nodes.map((n) => (n.kind === 'cluster' ? `${n.id}:${n.tier}:${n.score}:${n.txns}` : n.id)).join('|') + `#${links.length}#${days}`;
   const data = useMemo(() => {
@@ -202,6 +226,30 @@ export function NetworkGraph({ nodes, links, days, selectedId = null, onNodeClic
     fg.d3Force('collide', collide());
     fg.d3ReheatSimulation();
   };
+  /** Node under the pointer, from our own geometry. */
+  const pick = (clientX: number, clientY: number): Node | null => {
+    const fg = graph.current;
+    const canvas = box.current?.querySelector('canvas');
+    if (!fg || !canvas) return null;
+    const r = canvas.getBoundingClientRect();
+    const { x, y } = fg.screen2GraphCoords(clientX - r.left, clientY - r.top);
+    return nodeAt(data.nodes as Node[], x, y, fg.zoom());
+  };
+  // A press and release within a few pixels is a click; anything more is a pan or a drag.
+  const onPointerDown = (e: PointerEvent) => { down.current = { x: e.clientX, y: e.clientY }; };
+  const onPointerUp = (e: PointerEvent) => {
+    const start = down.current;
+    down.current = null;
+    if (e.button !== 0 || !start || Math.hypot(e.clientX - start.x, e.clientY - start.y) > 6) return;
+    const node = pick(e.clientX, e.clientY);
+    if (node) onNodeClick(node);
+  };
+  const onPointerMove = (e: PointerEvent) => {
+    if (down.current) return;
+    const over = pick(e.clientX, e.clientY) !== null;
+    if (over !== hovering) setHovering(over);
+  };
+
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
     if (box.current) observer.observe(box.current);
@@ -210,6 +258,11 @@ export function NetworkGraph({ nodes, links, days, selectedId = null, onNodeClic
   return (
     <div
       ref={box}
+      onPointerDown={onPointerDown}
+      onPointerUp={onPointerUp}
+      onPointerMove={onPointerMove}
+      onPointerLeave={() => setHovering(false)}
+      style={{ cursor: hovering ? 'pointer' : undefined }}
       className="relative overflow-hidden rounded-2xl border bg-white shadow-[0_14px_36px_-10px_rgba(15,23,42,0.28),0_4px_10px_-4px_rgba(15,23,42,0.12)]"
     >
       {width > 0 && (
@@ -237,7 +290,6 @@ export function NetworkGraph({ nodes, links, days, selectedId = null, onNodeClic
               ctx.fillRect(x - 45 / scale, y + radiusOf(node.txns) + 3 / scale, 90 / scale, 38 / scale);
             }
           }}
-          showPointerCursor
           nodeLabel={(n) => {
             const node = n as Node;
             return node.kind === 'cluster'
@@ -246,7 +298,6 @@ export function NetworkGraph({ nodes, links, days, selectedId = null, onNodeClic
           }}
           linkColor={() => 'rgba(100,116,139,0.35)'}
           linkWidth={(l) => Math.min(4, 0.3 + (l as GraphLink).amount / 40_000)}
-          onNodeClick={(n) => onNodeClick(n as Node)}
           cooldownTicks={300}
           onZoom={({ k }) => setZoomedIn(k >= LABEL_ZOOM)}
           onEngineStop={() => {
