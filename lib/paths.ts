@@ -1,2 +1,2 @@
-/** The workshop proxy serves the app under /app. Client-side fetches need the prefix. */
-export const BASE_PATH = '/app';
+/** Optional base path (e.g. '/app' when behind a reverse proxy). Defaults to root ''. */
+export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? '';

@@ -38,5 +38,7 @@ export async function decide(_prev: DecisionState | null, form: FormData): Promi
   if (error) return { ok: false, message: 'Could not save the decision. Try again.' };
 
   revalidatePath('/queue');
+  revalidatePath('/network');
+  revalidatePath('/dashboard');
   return { ok: true, message: `Saved as ${status}.` };
 }

@@ -11,9 +11,9 @@ try {
   // No local env: the suite below is skipped.
 }
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-const password = process.env.DEMO_PASSWORD;
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+const password = process.env.DEMO_PASSWORD?.trim();
 
 async function signIn(email: string) {
   const client = createClient(url!, key!, { auth: { persistSession: false } });

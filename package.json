@@ -10,7 +10,7 @@
     "test": "vitest run",
     "seed": "tsx --env-file=.env.local supabase/seed/index.ts",
     "typecheck": "next typegen && tsc --noEmit",
-    "db:types": "node --env-file=.env.local -e \"process.stdout.write(require('child_process').execFileSync('npx',['supabase','gen','types','typescript','--schema','public','--db-url',process.env.SUPABASE_DB_URL]))\" > lib/supabase/database.types.ts"
+    "db:types": "node --env-file=.env.local -e \"process.stdout.write(require('child_process').execFileSync(process.platform==='win32'?'npx.cmd':'npx',['supabase','gen','types','typescript','--schema','public','--db-url',process.env.SUPABASE_DB_URL],{shell:process.platform==='win32'}))\" > lib/supabase/database.types.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

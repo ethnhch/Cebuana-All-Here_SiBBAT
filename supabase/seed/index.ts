@@ -45,7 +45,7 @@ async function main() {
 
   await step('token key stored in Vault', () => db.rpc('set_token_key', { new_key: tokenKey }));
 
-  // Clearing clusters cascades to rule hits, reviews and summaries.
+  // Clearing clusters cascades to rule hits and reviews.
   await step('previous demo run cleared', () => db.from('counter_actions').delete().gte('id', 0));
   await step('clusters cleared', () => db.from('clusters').delete().neq('id', ''));
   await step('transactions cleared', () => db.from('transactions').delete().neq('id', ''));

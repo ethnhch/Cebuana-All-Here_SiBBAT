@@ -12,11 +12,17 @@ export function RunDetectionButton() {
 
   async function run() {
     setPending(true);
-    const res = await fetch(`${BASE_PATH}/api/detect/run`, { method: 'POST' });
-    const body = await res.json();
-    setMessage(res.ok ? `${body.flagged} of ${body.clusters} clusters flagged in ${body.ms} ms` : body.error);
-    setPending(false);
-    router.refresh();
+    setMessage(null);
+    try {
+      const res = await fetch(`${BASE_PATH}/api/detect/run`, { method: 'POST' });
+      const body = await res.json();
+      setMessage(res.ok ? `${body.flagged} of ${body.clusters} clusters flagged in ${body.ms} ms` : body.error);
+      router.refresh();
+    } catch {
+      setMessage('Detection run failed');
+    } finally {
+      setPending(false);
+    }
   }
 
   return (

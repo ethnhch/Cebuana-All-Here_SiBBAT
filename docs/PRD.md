@@ -10,7 +10,7 @@ Three surfaces, one loop:
 2. **Warn:** a mobile-first Counter Check tells the teller Low, Watch or Review with reasons and a suggested next step.
 3. **Learn:** teller actions and investigator decisions feed back into the score and the HQ dashboard.
 
-**Principles:** rules detect, AI explains. Output is always a lead, never a verdict. No automatic blocking. Every flag shows its reasons.
+**Principles:** rules detect, predefined rule-based text explains (no AI or LLM in this build). Output is always a lead, never a verdict. No automatic blocking. Every flag shows its reasons.
 
 ## 2. Problem and context
 - Remittance fraud often looks legitimate at the counter: the sender is willing, the ID is valid, the claim is valid. One transaction rarely looks wrong.
@@ -28,7 +28,7 @@ Three surfaces, one loop:
 - Interactive network graph with risk colors and a click-through case panel.
 - Counter Check with teller actions (Cleared, Escalate, Hold) that update the queue live.
 - Investigator decision form (status, fraud type, peso loss) feeding an HQ dashboard.
-- AI-drafted investigator summaries generated from structured rule hits only.
+- Predefined investigator summaries generated deterministically from structured rule hits only (no AI or LLM).
 - An honest results panel including one deliberate miss.
 
 **Non-goals (slide only)**
@@ -63,7 +63,7 @@ Demo accounts for each role, created in Supabase Auth.
 3. The investigator queue shows Watch and Review clusters, sorted by score.
 4. At a branch, the teller enters the receiver ID in Counter Check. The server tokenizes it and returns tier, top reasons and advice.
 5. The teller does a neutral second check and taps Cleared, Escalate or Hold. The action is stored and the cluster is tagged. The queue updates live.
-6. The investigator opens the case, reads reasons, teller notes and the AI summary, then sets status (Confirmed, Cleared, Monitor), fraud type and peso loss.
+6. The investigator opens the case, reads reasons, teller notes and the predefined summary, then sets status (Confirmed, Cleared, Monitor), fraud type and peso loss.
 7. The decision changes what future Counter Checks show for linked receivers and updates HQ dashboard totals.
 8. For confirmed cases, the investigator exports a summary for compliance.
 
@@ -73,7 +73,7 @@ Demo accounts for each role, created in Supabase Auth.
 | Login | All | Supabase Auth, role-based redirect |
 | Network | Investigator, HQ | Force-directed graph. Senders small grey dots, receiver clusters large circles colored by tier, branches as squares, edges scaled by amount. Click a node to open the case drawer. Time filter for the last 7 or 30 days. |
 | Queue | Investigator | Table sorted by score: tier, cluster ID, top reason, branches, last activity, teller-escalated badge. Filters by tier, status, branch. Updates live. |
-| Case drawer | Investigator | Score breakdown by rule, reason strings, mini timeline of claims, branch list, teller actions, AI summary (labelled AI-drafted, advisory), decision form. |
+| Case drawer | Investigator | Score breakdown by rule, reason strings, mini timeline of claims, branch list, teller actions, predefined summary (advisory), decision form. |
 | Counter Check | Teller (mobile-first) | One input. Large colored result card with tier, two reason lines, a suggested action in plain words, and three buttons: Cleared, Escalate, Hold. |
 | HQ Dashboard | HQ | KPI cards (flagged clusters, confirmed cases, pesos held or lost, time to link, false-flag rate), loss by fraud type, trend by week, branch exposure normalized by claim volume. |
 | Results | Judges, team | Planted patterns caught X of 4, decoys flagged 0 of 3, known miss shown as Not detected. Labelled as tests of the rules, not accuracy claims. |
@@ -103,7 +103,7 @@ Demo accounts for each role, created in Supabase Auth.
 
 **FR-9 Realtime.** Queue and dashboard subscribe to Supabase Realtime on clusters and counter_actions so a teller escalation appears on the investigator screen within seconds.
 
-**FR-10 AI summaries and assistance.** See section 14.
+**FR-10 Predefined summaries.** Deterministic rule-based summaries generated in `lib/detect/summary.ts` from rule hits and escalation counts only (no AI/LLM).
 
 **FR-11 Export.** One-click case summary (Markdown or PDF) for compliance. The tool does not file reports.
 
@@ -135,8 +135,6 @@ The structuring threshold is a demo variable, not a regulatory figure.
 | rule_hits | id, cluster_id, rule, points, reason |
 | counter_actions | id, cluster_id (nullable), branch_id, user_id, action, note, created_at |
 | case_reviews | id, cluster_id, investigator_id, status, fraud_type, peso_loss, note, created_at |
-| ai_summaries | id, cluster_id, input_hash, model, observed, why, next_step, state (draft or approved), created_at |
-| ai_calls | id, kind, model, latency_ms, input_hash, ok, fallback_used, created_at |
 | config | key, value (rule thresholds, weights, tier cutoffs) |
 | audit_log | id, user_id, action, object, created_at |
 | profiles | user_id, role, branch_id |
@@ -145,17 +143,17 @@ Personal data minimization: store tokens, not raw IDs or phone numbers. Names an
 
 ## 11. Architecture and stack
 - **Frontend:** Next.js (App Router), React, TypeScript, Tailwind, shadcn/ui. Graph with react-force-graph-2d or Cytoscape.js. Charts with Recharts.
-- **Backend:** Next.js route handlers and server actions for detection and AI. Supabase for Postgres, Auth, Row Level Security, Realtime and Storage.
+- **Backend:** Next.js route handlers and server actions for detection and exports. Supabase for Postgres, Auth, Row Level Security, Realtime and Storage.
 - **Tokenization:** Postgres pgcrypto `hmac()` with the key in Supabase Vault (demo: a secret held server-side). Same normalizer for seed script and Counter Check.
-- **AI:** server-only calls through a single `llm()` wrapper (section 14).
+- **Summaries:** deterministic predefined templates in `lib/detect/summary.ts` (no AI/LLM integrations).
 - **Hosting:** Vercel plus a Supabase project. HTTPS is required for the PWA service worker.
-- **Testing:** Vitest for detection (planted caught, decoys Low) and AI guardrails.
+- **Testing:** Vitest for detection (planted caught, decoys Low) and view/summary checks.
 
 ```
 seed script -> transactions -> /api/detect/run (normalize, cluster, rules, score)
    -> clusters + rule_hits -> Network / Queue / Dashboard (Realtime)
 Teller -> Counter Check -> counter_check() RPC -> tier + reasons
-Investigator -> case drawer -> /api/ai/summary -> ai_summaries -> decision
+Investigator -> case drawer -> predefined summary + decision -> /api/cases/[id]/export
 ```
 
 ## 12. PWA requirements
@@ -174,40 +172,10 @@ Investigator -> case drawer -> /api/ai/summary -> ai_summaries -> decision
 - Audit log for decisions, config changes, exports and any reveal of real values (production path).
 - Flags expire unless renewed. A dispute path through compliance is a slide.
 - **[Verify]** What the teller may say to a customer and whether holding money is allowed. Confirm tipping-off rules with Cebuana compliance.
-- RA 10173: demo uses synthetic data. Production needs a data protection officer review, in-house or no-retention AI hosting, and retention rules.
+- RA 10173: demo uses synthetic data. Production needs a data protection officer review and retention rules.
 
-## 14. Integrating AI and LLMs
-**What the AI does:** (a) writes a 3 to 4 sentence investigator summary from structured rule hits, (b) optionally structures teller notes, (c) stretch: matches a new scam story to a known scheme family. **What it does not do:** detect, score, accuse, or see names and IDs.
-
-1. **Set the boundary in writing.** AI policy in the repo: input is aggregates and reason strings only, output is advisory, a human approves anything staff or tellers see.
-2. **Install and configure.** Anthropic SDK and zod. `ANTHROPIC_API_KEY`, `AI_MODEL` and `LLM_MODE` (live, cache or off) in server env. Fast, low-cost model for summaries. Check current model names before the event.
-3. **One wrapper.** `lib/ai/llm.ts` exposing `llm({ system, user, schema, timeoutMs })`. Every AI feature goes through it. Default timeout about 8 seconds.
-4. **Minimized, validated input.** `buildSummaryInput(cluster)` copies only allow-listed fields and validates with a strict zod schema:
-   ```ts
-   const SummaryInput = z.object({
-     tier: z.enum(['Low', 'Watch', 'Review']),
-     score: z.number(),
-     rules: z.array(z.object({ rule: z.string(), points: z.number(), reason: z.string() })),
-     stats: z.object({ senders: z.number(), branches: z.number(), txns: z.number(), windowHours: z.number() }),
-     tellerEscalations: z.number(),
-   }).strict();
-   ```
-   No tokens, names, phone numbers or IDs ever enter this object.
-5. **Prompt.** Advisory tone, never accuse, never state fraud as fact, use only the given facts, do not invent numbers, end with a suggested next step. JSON with `observed`, `why_it_matches`, `next_step`.
-6. **Validate output.** Parse with zod. On failure retry once, then fall back.
-7. **Guardrails before saving.** Reject accusation words (fraudster, criminal, guilty), numbers not in the input, or anything matching token or ID patterns. A failed check triggers the fallback.
-8. **Template fallback.** "This receiver cluster scored {score} ({tier}). {reason strings}. Suggested next step: verify the ID a second way and refer to compliance." The demo never depends on the LLM being up.
-9. **Route.** `app/api/ai/summary/route.ts`: check investigator role, load cluster server-side, build and validate input, compute input_hash, return cached row on match, otherwise call `llm()`, validate, guard, save as draft.
-10. **Cache and pre-generate.** Summaries keyed by input hash. A seed step pre-generates summaries so the live demo makes no API calls (`LLM_MODE=cache`).
-11. **Human approval.** Summaries start as draft. Investigator edits and approves. Anything shown outside the investigator view uses approved text or the template, never an unreviewed draft.
-12. **UI.** AI-drafted, advisory badge, loading skeleton, Regenerate, Edit and Approve.
-13. **Log every call** to ai_calls (kind, model, latency, input_hash, ok, fallback_used). No payload text. AI health line on the admin screen.
-14. **Optional: structure teller notes.** Strip digit runs of 7+ and ID patterns before any model call. Investigator-visible only. Stretch.
-15. **Stretch: scheme-family matching** with pgvector embeddings.
-16. **Tests.** Summary input rejects extra fields, guardrails catch banned words and unknown numbers, fallback renders when the API fails, cached mode makes zero network calls.
-17. **Production path.** Provider with DPA and no-retention terms, or self-hosted. DPO review.
-
-Nothing predicts. Rules detect. The AI only writes and structures text.
+## 14. Predefined Case Summaries (No AI/LLM)
+No AI or LLM calls are used in this build. Case summaries are generated deterministically in `lib/detect/summary.ts` from rule hits, tier, score, and teller escalation counts, using neutral, non-accusatory phrasing ("This is a lead, not a verdict"). Compliance exports are generated in `lib/detect/export.ts` via `app/api/cases/[id]/export/route.ts`.
 
 ## 15. Success metrics (seeded data)
 | Metric | Meaning | Direction |
@@ -230,8 +198,8 @@ Nothing predicts. Rules detect. The AI only writes and structures text.
 | AC7 | Clicking a graph node opens the case drawer with breakdown and summary |
 | AC8 | A teller escalation appears in the investigator queue within 5 seconds without refresh |
 | AC9 | A teller account cannot read clusters or transactions directly (RLS test) |
-| AC10 | No names or ID values are ever sent to the LLM |
-| AC11 | Demo works with LLM_MODE=cache and no AI network access |
+| AC10 | No raw names or ID values are included in summaries or compliance exports |
+| AC11 | Demo works with zero external AI/LLM network calls |
 | AC12 | App installs as a PWA and the shell opens offline |
 
 ## 17. Build plan and cut order
@@ -242,18 +210,18 @@ Nothing predicts. Rules detect. The AI only writes and structures text.
 | 3. UI | Layout, Network graph on mock data, Queue, case drawer |
 | 4. Counter Check | RPC, mobile card, three action buttons, cluster tagging, Realtime |
 | 5. Decision and dashboard | Decision form, KPI cards, loss by fraud type |
-| 6. AI | Section 14 steps 2 to 13 |
+| 6. Summaries | Predefined rule-based summaries and Markdown export |
 | 7. PWA and polish | Manifest, Serwist, offline fallback, Lighthouse, Results screen |
 | 8. Rehearse | Three demo runs, slides |
 
-**Cut order if behind:** (1) AI note structuring and scheme matching, (2) AI summaries (use template), (3) PWA offline polish, (4) Realtime (use refresh), (5) dashboard polish. **Never cut:** P1 detection, the decoys, the graph, Counter Check.
+**Cut order if behind:** (1) PWA offline polish, (2) Realtime (use refresh), (3) dashboard polish. **Never cut:** P1 detection, the decoys, the graph, Counter Check.
 
 **Time box:** cluster merge gets 45 minutes. If not working, hand-plant the three-token cluster and explain on a slide.
 
 ## 18. Demo script (about 3 minutes)
 1. Problem (20s). Mule collection looks normal one claim at a time.
 2. Network (30s). Mostly calm. The decoy family and shop are green.
-3. Hub (40s). A receiver nobody reported is red. Click it: rules, reasons, AI summary (advisory).
+3. Hub (40s). A receiver nobody reported is red. Click it: rules, reasons, predefined summary (advisory).
 4. Ring (30s). Three receiver IDs merge into one cluster through shared victims.
 5. Counter Check on a phone (40s). Type the ID, get Review, tap Escalate. Investigator screen updates live.
 6. Decision and dashboard (15s). Mark Confirmed with fraud type and peso loss. Totals update.
@@ -264,10 +232,9 @@ Nothing predicts. Rules detect. The AI only writes and structures text.
 |---|---|
 | False positives on families and shops | Decoys, one-time-sender ratio, merge only on one-time-ish shared senders, tiers not verdicts |
 | Circular testing | Visible miss, decoys, held-out seed generated after tuning, honest wording |
-| Rotating IDs defeat linking | Shared-sender merge, M1 shown openly, scheme-family matching as production path |
+| Rotating IDs defeat linking | Shared-sender merge, M1 shown openly as a known gap |
 | Inconsistent ID capture | Normalizer, messy-ID samples, per-ID-type validation in production |
-| LLM outage or latency | Cache mode, template fallback, 8 second timeout |
-| Privacy objection | No names or IDs to the LLM, minimized input, RLS, audit log |
+| Privacy objection | Tokens only in DB, minimized inputs, RLS, audit log |
 | Venue Wi-Fi fails | DEMO_OFFLINE static mode, installed PWA |
 | Scope creep | Cut order and non-goals |
 

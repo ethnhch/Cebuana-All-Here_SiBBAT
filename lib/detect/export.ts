@@ -29,7 +29,7 @@ export function caseMarkdown(c: ExportCase, exportedAt: Date): string {
     `- Tier: ${c.tier} (score ${c.score})`,
     `- Investigator status: ${c.status ?? 'Open'}`,
     `- Fraud type: ${c.fraudType ?? 'Not set'}`,
-    `- Peso loss: ${c.pesoLoss ? peso(c.pesoLoss) : 'Not set'}`,
+    `- Peso loss: ${c.pesoLoss !== null ? peso(c.pesoLoss) : 'Not set'}`,
     `- Branches: ${c.branchIds.join(', ') || 'None'}`,
     `- Claims: ${c.claims.length}, total ${peso(total)}`,
     '',

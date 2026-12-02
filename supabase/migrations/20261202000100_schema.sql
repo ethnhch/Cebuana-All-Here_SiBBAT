@@ -91,30 +91,6 @@ create table public.case_reviews (
   created_at timestamptz not null default now()
 );
 
-create table public.ai_summaries (
-  id bigint generated always as identity primary key,
-  cluster_id text not null references public.clusters on delete cascade,
-  input_hash text not null,
-  model text not null,
-  observed text not null,
-  why_it_matches text not null,
-  next_step text not null,
-  state text not null default 'draft' check (state in ('draft', 'approved')),
-  created_at timestamptz not null default now(),
-  unique (cluster_id, input_hash)
-);
-
-create table public.ai_calls (
-  id bigint generated always as identity primary key,
-  kind text not null,
-  model text not null,
-  latency_ms integer not null,
-  input_hash text not null,
-  ok boolean not null,
-  fallback_used boolean not null,
-  created_at timestamptz not null default now()
-);
-
 create table public.config (
   key text primary key,
   value jsonb not null
@@ -145,8 +121,6 @@ alter table public.clusters        enable row level security;
 alter table public.rule_hits       enable row level security;
 alter table public.counter_actions enable row level security;
 alter table public.case_reviews    enable row level security;
-alter table public.ai_summaries    enable row level security;
-alter table public.ai_calls        enable row level security;
 alter table public.config          enable row level security;
 alter table public.audit_log       enable row level security;
 
@@ -174,17 +148,6 @@ create policy "analysts read counter actions" on public.counter_actions
 
 create policy "analysts read case reviews" on public.case_reviews
   for select to authenticated using ((select public.has_role('investigator', 'hq', 'admin')));
-
-create policy "investigators read summaries" on public.ai_summaries
-  for select to authenticated using ((select public.has_role('investigator', 'admin')));
-
-create policy "investigators edit summaries" on public.ai_summaries
-  for update to authenticated
-  using ((select public.has_role('investigator', 'admin')))
-  with check ((select public.has_role('investigator', 'admin')));
-
-create policy "admin reads ai calls" on public.ai_calls
-  for select to authenticated using ((select public.has_role('admin')));
 
 create policy "analysts read config" on public.config
   for select to authenticated using ((select public.has_role('investigator', 'hq', 'admin')));

@@ -9,6 +9,8 @@ export async function GET(_req: Request, { params }: RouteContext<'/api/cases/[i
   if (!staff || !['investigator', 'hq', 'admin'].includes(staff.role)) return new Response('Not allowed', { status: 403 });
 
   const { id } = await params;
+  if (!/^C-[0-9a-f]{8}$/.test(id)) return new Response('Invalid case ID', { status: 400 });
+
   const detail = await getCase(id); // user client, so RLS applies
   if (!detail) return new Response('Case not found', { status: 404 });
 

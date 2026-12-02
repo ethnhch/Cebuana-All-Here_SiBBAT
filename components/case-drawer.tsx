@@ -28,7 +28,12 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export function CaseDrawer({ detail, canDecide = true }: { detail: CaseDetail | null; canDecide?: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
-  const close = () => router.push(pathname, { scroll: false });
+  const close = () => {
+    const params = new URLSearchParams(window.location.search);
+    params.delete('case');
+    const qs = params.toString();
+    router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  };
 
   return (
     <Sheet open={detail !== null} onOpenChange={(open) => !open && close()}>
@@ -106,8 +111,8 @@ function CaseBody({ detail: d, canDecide }: { detail: CaseDetail; canDecide: boo
         <Section title="Teller actions">
           {d.actions.length === 0 && <p className="text-sm text-muted-foreground">None yet.</p>}
           <ul className="space-y-1 text-sm">
-            {d.actions.map((a) => (
-              <li key={a.createdAt}>
+            {d.actions.map((a, i) => (
+              <li key={`${a.createdAt}-${i}`}>
                 <Badge variant="outline">{a.action}</Badge> {a.branch ?? ''} · {when(a.createdAt)}
                 {a.note && <span className="block text-muted-foreground">“{a.note}”</span>}
               </li>
@@ -117,8 +122,8 @@ function CaseBody({ detail: d, canDecide }: { detail: CaseDetail; canDecide: boo
 
         <Section title="Decision">
           {canDecide && <DecisionForm key={`${d.id}-${d.reviews.length}`} detail={d} />}
-          {d.reviews.map((r) => (
-            <p key={r.createdAt} className="text-xs text-muted-foreground">
+          {d.reviews.map((r, i) => (
+            <p key={`${r.createdAt}-${i}`} className="text-xs text-muted-foreground">
               {when(r.createdAt)} · {r.status}{r.fraudType && ` · ${r.fraudType}`}{r.pesoLoss ? ` · ${peso(r.pesoLoss)}` : ''}
             </p>
           ))}

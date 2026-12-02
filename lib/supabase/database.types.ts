@@ -5,41 +5,7 @@ export type Database = {
   
   "public": {
           Tables: {
-            "ai_calls": {
-                  Row: {
-                    "created_at": string,"fallback_used": boolean,"id": number,"input_hash": string,"kind": string,"latency_ms": number,"model": string,"ok": boolean
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"fallback_used": boolean,"id"?: never,"input_hash": string,"kind": string,"latency_ms": number,"model": string,"ok": boolean
-                  }
-                  Update: {
-                    "created_at"?: string,"fallback_used"?: boolean,"id"?: never,"input_hash"?: string,"kind"?: string,"latency_ms"?: number,"model"?: string,"ok"?: boolean
-                  }
-                  Relationships: [
-                    
-                  ]
-                },"ai_summaries": {
-                  Row: {
-                    "cluster_id": string,"created_at": string,"id": number,"input_hash": string,"model": string,"next_step": string,"observed": string,"state": string,"why_it_matches": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "cluster_id": string,"created_at"?: string,"id"?: never,"input_hash": string,"model": string,"next_step": string,"observed": string,"state"?: string,"why_it_matches": string
-                  }
-                  Update: {
-                    "cluster_id"?: string,"created_at"?: string,"id"?: never,"input_hash"?: string,"model"?: string,"next_step"?: string,"observed"?: string,"state"?: string,"why_it_matches"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "ai_summaries_cluster_id_fkey"
-      columns: ["cluster_id"]
-isOneToOne: false
-      referencedRelation: "clusters"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"audit_log": {
+            "audit_log": {
                   Row: {
                     "action": string,"created_at": string,"id": number,"object": string,"user_id": string | null
                   }
