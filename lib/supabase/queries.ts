@@ -1,6 +1,8 @@
 import 'server-only';
 import type { CaseStatus, TellerAction } from '../cases';
-import type { ClusterStats, RuleHit, Tier } from '../detect/types';
+import type { DashboardCluster } from '../detect/dashboard';
+import type { GraphCluster } from '../detect/graph';
+import type { ClusterStats, RuleHit, Tier, Transaction } from '../detect/types';
 import { createUserClient } from './server';
 
 // jsonb and text columns come back loosely typed; these are the shapes we write.
@@ -59,6 +61,62 @@ export async function getQueue(): Promise<QueueRow[]> {
     branchIds: statsOf(c.stats).branchIds ?? [],
     lastActivity: statsOf(c.stats).lastActivity ?? c.updated_at,
   }));
+}
+
+export async function getDashboardData(): Promise<{ clusters: DashboardCluster[]; txns: Transaction[]; holds: number }> {
+  const db = await createUserClient();
+  const [{ txns }, clusters, holds] = await Promise.all([
+    getNetworkData(),
+    db.from('clusters').select('id, receiver_tokens, tier, status, fraud_type, peso_loss'),
+    db.from('counter_actions').select('id', { count: 'exact', head: true }).eq('action', 'Hold'),
+  ]);
+  if (clusters.error) throw clusters.error;
+
+  return {
+    txns,
+    holds: holds.count ?? 0,
+    clusters: clusters.data.map((c) => ({
+      id: c.id, receiverTokens: c.receiver_tokens, tier: c.tier, status: c.status,
+      fraudType: c.fraud_type, pesoLoss: c.peso_loss === null ? null : Number(c.peso_loss),
+    })),
+  };
+}
+
+/** Admin only: ground truth is hidden from every other role by RLS. Tier comes from the rules alone. */
+export async function getResultsData() {
+  const db = await createUserClient();
+  const [{ txns }, clusters, truth] = await Promise.all([
+    getNetworkData(),
+    db.from('clusters').select('id, receiver_tokens, base_score'),
+    db.from('ground_truth').select('transaction_id, label').range(0, 9_999),
+  ]);
+  if (clusters.error) throw clusters.error;
+  if (truth.error) throw truth.error;
+
+  return {
+    txns,
+    clusters: clusters.data.map((c) => ({ id: c.id, receiverTokens: c.receiver_tokens, score: c.base_score })),
+    labels: Object.fromEntries(truth.data.map((r) => [r.transaction_id, r.label])),
+  };
+}
+
+/** Everything the network graph needs. Tokens only, no raw IDs. */
+export async function getNetworkData(): Promise<{ txns: Transaction[]; clusters: GraphCluster[] }> {
+  const db = await createUserClient();
+  const [txns, clusters] = await Promise.all([
+    db.from('transactions').select('id, ts, sender_token, receiver_token, claim_branch_id, amount, minutes_to_claim').range(0, 9_999),
+    db.from('clusters').select('id, receiver_tokens, tier, score'),
+  ]);
+  if (txns.error) throw txns.error;
+  if (clusters.error) throw clusters.error;
+
+  return {
+    txns: txns.data.map((t) => ({
+      id: t.id, ts: t.ts, senderToken: t.sender_token, receiverToken: t.receiver_token,
+      claimBranchId: t.claim_branch_id, amount: Number(t.amount), minutesToClaim: t.minutes_to_claim,
+    })),
+    clusters: clusters.data.map((c) => ({ id: c.id, receiverTokens: c.receiver_tokens, tier: c.tier, score: c.score })),
+  };
 }
 
 export async function getCase(id: string): Promise<CaseDetail | null> {
