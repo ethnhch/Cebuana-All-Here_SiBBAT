@@ -16,21 +16,29 @@ export default async function StaffLayout({ children }: LayoutProps<'/'>) {
 
   return (
     <>
-      <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-3">
-        <span className="font-semibold">Cebuana All-Here</span>
-        <nav className="flex flex-1 flex-wrap gap-3 text-sm">
+      <header className="sticky top-0 z-40 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-black/5 bg-white/85 px-4 py-3 backdrop-blur-md sm:px-6">
+        <Link href="/" className="font-semibold tracking-tight text-foreground transition-opacity hover:opacity-80">
+          Cebuana All-Here
+        </Link>
+        <nav className="flex flex-1 flex-wrap items-center gap-1 text-sm">
           {NAV.filter((item) => item.roles.includes(staff.role)).map((item) => (
-            <Link key={item.href} href={item.href} className="text-muted-foreground hover:text-foreground">
+            <Link
+              key={item.href}
+              href={item.href}
+              className="rounded-lg px-2.5 py-1.5 text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground"
+            >
               {item.label}
             </Link>
           ))}
         </nav>
-        <span className="text-xs text-muted-foreground">{staff.email} · {staff.role}</span>
-        <form action={signOut}>
-          <Button type="submit" variant="outline" size="sm">Sign out</Button>
-        </form>
+        <div className="flex items-center gap-2.5">
+          <span className="hidden text-xs text-muted-foreground sm:inline">{staff.email} · {staff.role}</span>
+          <form action={signOut}>
+            <Button type="submit" variant="outline" size="sm" className="transition-colors">Sign out</Button>
+          </form>
+        </div>
       </header>
-      <main className="flex-1 p-4">{children}</main>
+      <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">{children}</main>
     </>
   );
 }
