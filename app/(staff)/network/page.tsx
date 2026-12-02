@@ -74,6 +74,11 @@ export default async function NetworkPage({ searchParams }: PageProps<'/network'
   const receiverIds = Object.fromEntries(
     clusters.map((c) => [c.id, c.receiverTokens.map((t) => raw[t]).filter(Boolean)] as const).filter(([, ids]) => ids.length),
   );
+  // Why receiver-ID search may be off, so the screen can say so instead of failing quietly.
+  const idSearch = staff.role === 'hq' ? 'hidden'
+    : !process.env.TOKEN_HMAC_KEY ? 'no-key'
+    : Object.keys(receiverIds).length === 0 ? 'mismatch'
+    : 'ok';
 
   return (
     <div className="space-y-4">
@@ -87,7 +92,7 @@ export default async function NetworkPage({ searchParams }: PageProps<'/network'
           ))}
         </div>
       </div>
-      <NetworkExplorer nodes={graph.nodes} links={graph.links} days={days} receiverIds={receiverIds} legend={<Legend />} />
+      <NetworkExplorer nodes={graph.nodes} links={graph.links} days={days} receiverIds={receiverIds} idSearch={idSearch} legend={<Legend />} />
       <CaseDrawer detail={detail} canDecide={staff.role !== 'hq'} rawIds={detail ? raw : {}} />
     </div>
   );

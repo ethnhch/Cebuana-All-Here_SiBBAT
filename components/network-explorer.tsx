@@ -17,12 +17,20 @@ const TIERS: { tier: Tier; label: string; on: string }[] = [
 const peso = (n: number) => `₱${n.toLocaleString('en-PH')}`;
 const senderName = (id: string) => `Sender …${id.slice(-6)}`;
 
-export function NetworkExplorer({ nodes, links, days, receiverIds, legend }: {
+/** Whether receiver IDs (UMID-…) can be searched, and if not, why. */
+export type IdSearch = 'ok' | 'hidden' | 'no-key' | 'mismatch';
+const ID_SEARCH_OFF: Partial<Record<IdSearch, string>> = {
+  'no-key': 'Receiver ID search is off: TOKEN_HMAC_KEY is not set on the server. Use the same key that seeded the database.',
+  mismatch: 'Receiver ID search is off: TOKEN_HMAC_KEY does not match the key that seeded the database.',
+};
+
+export function NetworkExplorer({ nodes, links, days, receiverIds, idSearch, legend }: {
   nodes: GraphNode[];
   links: GraphLink[];
   days: number;
   /** Demo receiver IDs per cluster, for search. Empty for roles that must not see them. */
   receiverIds: Record<string, string[]>;
+  idSearch: IdSearch;
   legend: ReactNode;
 }) {
   const router = useRouter();
@@ -60,7 +68,7 @@ export function NetworkExplorer({ nodes, links, days, receiverIds, legend }: {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter' && matches[0]) showOnly(matches[0]); if (e.key === 'Escape') setQuery(''); }}
-              placeholder={Object.keys(receiverIds).length ? 'Cluster ID (C-…) or receiver ID (UMID-…)' : 'Cluster ID (C-…)'}
+              placeholder={idSearch === 'ok' ? 'Cluster ID (C-…) or receiver ID (UMID-…)' : 'Cluster ID (C-…)'}
               className="h-10 w-full rounded-lg border bg-background pr-9 pl-9 text-sm"
               autoComplete="off"
             />
@@ -70,6 +78,9 @@ export function NetworkExplorer({ nodes, links, days, receiverIds, legend }: {
               </button>
             )}
           </div>
+          {ID_SEARCH_OFF[idSearch] && (
+            <p className="mt-1.5 text-xs text-amber-800">{ID_SEARCH_OFF[idSearch]}</p>
+          )}
           {query && (
             <ul className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border bg-popover shadow-lg">
               {matches.map((c) => (
@@ -81,7 +92,12 @@ export function NetworkExplorer({ nodes, links, days, receiverIds, legend }: {
                   </button>
                 </li>
               ))}
-              {matches.length === 0 && <li className="px-3 py-2 text-sm text-muted-foreground">No cluster matches “{query}”.</li>}
+              {matches.length === 0 && (
+                <li className="px-3 py-2 text-sm text-muted-foreground">
+                  No cluster matches “{query}”.
+                  {idSearch !== 'ok' && /[a-z]{3,}|\d{4,}/i.test(query) && !/^c-/i.test(query.trim()) && ' Receiver IDs cannot be searched right now.'}
+                </li>
+              )}
             </ul>
           )}
         </div>
