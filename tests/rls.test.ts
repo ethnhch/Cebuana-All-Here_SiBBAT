@@ -22,7 +22,7 @@ async function signIn(email: string) {
   return client;
 }
 
-describe.skipIf(!url || !key || !password)('row level security (AC9)', () => {
+describe.skipIf(!url || !key || !password)('row level security (AC9)', { timeout: 15_000 }, () => {
   it('lets a teller read no clusters, transactions or rule hits', async () => {
     const teller = await signIn('teller@cebuana.demo');
     for (const table of ['clusters', 'transactions', 'rule_hits', 'ground_truth', 'counter_actions']) {

@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import type { Database } from './database.types';
 import { supabaseSecretKey, supabaseUrl } from './env';
 
 /**
@@ -6,4 +7,4 @@ import { supabaseSecretKey, supabaseUrl } from './env';
  * and scripts, and only after checking the caller's role.
  */
 export const createAdminClient = () =>
-  createClient(supabaseUrl(), supabaseSecretKey(), { auth: { persistSession: false, autoRefreshToken: false } });
+  createClient<Database>(supabaseUrl(), supabaseSecretKey(), { auth: { persistSession: false, autoRefreshToken: false } });

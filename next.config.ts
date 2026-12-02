@@ -1,11 +1,9 @@
 import type { NextConfig } from "next";
+import { BASE_PATH } from "./lib/paths";
 
 const nextConfig: NextConfig = {
-  // Workshop proxy serves the app under /app/ on port 8081.
-  basePath: "/app",
+  basePath: BASE_PATH,
   allowedDevOrigins: ["**.cloudfront.net"],
-  cacheComponents: true,
-  partialPrefetching: true,
   turbopack: {
     rules: {
       "*.css": {

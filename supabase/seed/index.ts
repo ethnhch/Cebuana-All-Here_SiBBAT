@@ -58,7 +58,7 @@ async function main() {
     db.from('ground_truth').insert(Object.entries(seed.labels).map(([transaction_id, label]) => ({ transaction_id, label }))));
 
 
-  const profiles: { user_id: string; role: string; branch_id: string | null }[] = [];
+  const profiles: { user_id: string; role: (typeof DEMO_USERS)[number]['role']; branch_id: string | null }[] = [];
   for (const { email, role, branch_id } of DEMO_USERS)
     profiles.push({ user_id: await ensureUser(email, password), role, branch_id });
   await step('demo accounts', () => db.from('profiles').upsert(profiles));
