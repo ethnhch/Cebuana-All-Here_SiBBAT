@@ -1,6 +1,5 @@
 'use client';
 import dynamic from 'next/dynamic';
-import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ForceGraphMethods } from 'react-force-graph-2d';
 import type { GraphLink, GraphNode } from '@/lib/detect/graph';
@@ -88,6 +87,17 @@ function collide() {
   return force;
 }
 
+/** Blue ring around the selected node. */
+function ring(ctx: CanvasRenderingContext2D, node: Node, scale: number) {
+  const { x = 0, y = 0 } = node;
+  const r = node.kind === 'cluster' ? radiusOf(node.txns) : node.kind === 'branch' ? 7 : 3;
+  ctx.beginPath();
+  ctx.arc(x, y, r + 5 / scale + 2, 0, 2 * Math.PI);
+  ctx.strokeStyle = '#2563eb';
+  ctx.lineWidth = 3 / scale;
+  ctx.stroke();
+}
+
 /** True when a graph point is inside the visible canvas (with a margin so tags are not cut off). */
 function onScreen(ctx: CanvasRenderingContext2D, x: number, y: number) {
   const t = ctx.getTransform();
@@ -148,8 +158,13 @@ function draw(node: Node, ctx: CanvasRenderingContext2D, scale: number) {
   }
 }
 
-export function NetworkGraph({ nodes, links, days }: { nodes: GraphNode[]; links: GraphLink[]; days: number }) {
-  const router = useRouter();
+export function NetworkGraph({ nodes, links, days, selectedId = null, onNodeClick }: {
+  nodes: GraphNode[];
+  links: GraphLink[];
+  days: number;
+  selectedId?: string | null;
+  onNodeClick: (node: GraphNode) => void;
+}) {
   const box = useRef<HTMLDivElement>(null);
   // The library only accepts a ref object. It is filled in once the graph has loaded.
   const graph = useRef<ForceGraphMethods>(null as unknown as ForceGraphMethods);
@@ -195,7 +210,11 @@ export function NetworkGraph({ nodes, links, days }: { nodes: GraphNode[]; links
           height={HEIGHT}
           backgroundColor="#ffffff"
           graphData={data}
-          nodeCanvasObject={(n, ctx, scale) => draw(n as Node, ctx, scale)}
+          nodeCanvasObject={(n, ctx, scale) => {
+            const node = n as Node;
+            if (node.id === selectedId) ring(ctx, node, scale);
+            draw(node, ctx, scale);
+          }}
           nodePointerAreaPaint={(n, color, ctx, scale) => {
             const node = n as Node;
             const { x = 0, y = 0 } = node;
@@ -207,24 +226,21 @@ export function NetworkGraph({ nodes, links, days }: { nodes: GraphNode[]; links
               ctx.fill();
               if (scale >= LABEL_ZOOM) ctx.fillRect(x - 45 / scale, y + r + 3 / scale, 90 / scale, 38 / scale); // the name tag is clickable too
             } else {
-              // Small grab areas, just the dot or square, so they never cover a cluster.
-              ctx.arc(x, y, node.kind === 'branch' ? 6 : 3.5, 0, 2 * Math.PI);
+              // Clusters paint after these, so a bigger area here can never cover a cluster.
+              ctx.arc(x, y, node.kind === 'branch' ? 9 : 5, 0, 2 * Math.PI);
               ctx.fill();
             }
           }}
-          showPointerCursor={(n) => (n as Node).kind === 'cluster'}
+          showPointerCursor
           nodeLabel={(n) => {
             const node = n as Node;
             return node.kind === 'cluster'
-              ? `${node.id} · ${node.tier} · score ${node.score} · click to open`
-              : node.kind === 'branch' ? `Branch ${node.label}` : 'Sender';
+              ? `${node.id} · ${node.tier} · score ${node.score} · click to open the case`
+              : node.kind === 'branch' ? `Branch ${node.label} · click for details` : 'Sender · click for details';
           }}
           linkColor={() => 'rgba(100,116,139,0.35)'}
           linkWidth={(l) => Math.min(4, 0.3 + (l as GraphLink).amount / 40_000)}
-          onNodeClick={(n) => {
-            const node = n as Node;
-            if (node.kind === 'cluster') router.push(`?days=${days}&case=${node.id}`, { scroll: false });
-          }}
+          onNodeClick={(n) => onNodeClick(n as Node)}
           cooldownTicks={300}
           onZoom={({ k }) => setZoomedIn(k >= LABEL_ZOOM)}
           onEngineStop={() => {
