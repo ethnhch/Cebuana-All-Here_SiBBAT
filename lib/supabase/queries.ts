@@ -19,6 +19,11 @@ export interface QueueRow {
   topReason: string | null;
   branchIds: string[];
   lastActivity: string | null;
+  senders: number | null;
+  txns: number | null;
+  totalAmount: number | null;
+  receiverCount: number;
+  ruleCount: number;
 }
 
 export interface CaseDetail {
@@ -45,7 +50,7 @@ export async function getQueue(): Promise<QueueRow[]> {
   const db = await createUserClient();
   const { data, error } = await db
     .from('clusters')
-    .select('id, tier, score, status, escalated, human_flagged, stats, updated_at, rule_hits(points, reason)')
+    .select('id, tier, score, status, escalated, human_flagged, receiver_tokens, stats, updated_at, rule_hits(points, reason)')
     .or('tier.in.(Watch,Review),human_flagged.eq.true,escalated.eq.true')
     .order('score', { ascending: false });
   if (error) throw error;
@@ -60,6 +65,11 @@ export async function getQueue(): Promise<QueueRow[]> {
     topReason: [...c.rule_hits].sort(byPoints)[0]?.reason ?? null,
     branchIds: statsOf(c.stats).branchIds ?? [],
     lastActivity: statsOf(c.stats).lastActivity ?? c.updated_at,
+    senders: statsOf(c.stats).senders ?? null,
+    txns: statsOf(c.stats).txns ?? null,
+    totalAmount: statsOf(c.stats).totalAmount ?? null,
+    receiverCount: c.receiver_tokens.length,
+    ruleCount: c.rule_hits.length,
   }));
 }
 

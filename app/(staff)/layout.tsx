@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { signOut } from '@/app/(auth)/login/actions';
+import { NavLink } from '@/components/nav-link';
 import { Button } from '@/components/ui/button';
 import { requireRole, type Role } from '@/lib/auth';
 
@@ -22,13 +23,7 @@ export default async function StaffLayout({ children }: LayoutProps<'/'>) {
         </Link>
         <nav className="flex flex-1 flex-wrap items-center gap-1 text-sm">
           {NAV.filter((item) => item.roles.includes(staff.role)).map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="rounded-lg px-2.5 py-1.5 text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground"
-            >
-              {item.label}
-            </Link>
+            <NavLink key={item.href} href={item.href}>{item.label}</NavLink>
           ))}
         </nav>
         <div className="flex items-center gap-2.5">

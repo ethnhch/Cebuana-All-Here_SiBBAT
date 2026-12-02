@@ -3,6 +3,7 @@ import { LiveRefresh } from '@/components/live-refresh';
 import { QueueTable } from '@/components/queue-table';
 import { RunDetectionButton } from '@/components/run-detection-button';
 import { requireRole } from '@/lib/auth';
+import { demoRawIds } from '@/lib/demo-ids';
 import { getCase, getQueue } from '@/lib/supabase/queries';
 
 export default async function QueuePage({ searchParams }: PageProps<'/queue'>) {
@@ -14,14 +15,14 @@ export default async function QueuePage({ searchParams }: PageProps<'/queue'>) {
   ]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-semibold">Investigator queue</h1>
+        <h1 className="text-2xl font-semibold">Investigator queue</h1>
         <LiveRefresh />
         {staff.role === 'admin' && <RunDetectionButton />}
       </div>
       <QueueTable rows={rows} />
-      <CaseDrawer detail={detail} />
+      <CaseDrawer detail={detail} rawIds={detail ? demoRawIds() : {}} />
     </div>
   );
 }
