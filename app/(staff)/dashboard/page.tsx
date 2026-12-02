@@ -13,7 +13,6 @@ export default async function DashboardPage() {
   const kpis = [
     { title: 'Flagged clusters', value: d.flagged },
     { title: 'Confirmed cases', value: d.confirmed },
-    { title: 'Pesos lost (confirmed)', value: `₱${d.pesosLost.toLocaleString('en-PH')}` },
     { title: 'Holds at the counter', value: d.counterHolds },
     { title: 'Avg time to link (hours)', value: d.timeToLinkHours ?? '—' },
     { title: 'False-flag rate', value: d.falseFlagRate === null ? '—' : `${Math.round(d.falseFlagRate * 100)}%` },
@@ -25,7 +24,7 @@ export default async function DashboardPage() {
         <h1 className="text-xl font-semibold">HQ dashboard</h1>
         <LiveRefresh />
       </div>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         {kpis.map((k) => (
           <Card key={k.title}>
             <CardHeader><CardTitle className="text-xs font-normal text-muted-foreground">{k.title}</CardTitle></CardHeader>

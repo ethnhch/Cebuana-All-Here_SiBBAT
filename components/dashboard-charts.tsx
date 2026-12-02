@@ -18,16 +18,7 @@ function ChartCard({ title, children }: { title: string; children: ReactElement 
 
 export function DashboardCharts({ data }: { data: Dashboard }) {
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
-      <ChartCard title="Loss by fraud type (confirmed cases)">
-        <BarChart data={data.lossByType}>
-          <CartesianGrid strokeDasharray="3 3" />
-          <XAxis dataKey="type" tick={{ fontSize: 11 }} />
-          <YAxis tick={{ fontSize: 11 }} />
-          <Tooltip formatter={(v) => `₱${Number(v).toLocaleString('en-PH')}`} />
-          <Bar dataKey="loss" name="Peso loss" fill="#ef4444" />
-        </BarChart>
-      </ChartCard>
+    <div className="grid gap-4 lg:grid-cols-2">
       <ChartCard title="Claims by week">
         <BarChart data={data.weekly}>
           <CartesianGrid strokeDasharray="3 3" />

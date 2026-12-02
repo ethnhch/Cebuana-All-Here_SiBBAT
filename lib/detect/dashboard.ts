@@ -5,18 +5,14 @@ export interface DashboardCluster {
   receiverTokens: string[];
   tier: Tier;
   status: 'Confirmed' | 'Cleared' | 'Monitor' | null;
-  fraudType: string | null;
-  pesoLoss: number | null;
 }
 
 export interface Dashboard {
   flagged: number;
   confirmed: number;
-  pesosLost: number;
   counterHolds: number;
   timeToLinkHours: number | null;
   falseFlagRate: number | null;
-  lossByType: { type: string; loss: number }[];
   weekly: { week: string; flaggedClaims: number; allClaims: number }[];
   branchExposure: { branch: string; percent: number; flaggedClaims: number; claims: number }[];
 }
@@ -48,9 +44,6 @@ export function computeDashboard(clusters: DashboardCluster[], txns: Transaction
     return second ? [(Date.parse(second.ts) - Date.parse(sorted[0].ts)) / HOUR] : [];
   });
 
-  const lossByType = new Map<string, number>();
-  for (const c of confirmed) lossByType.set(c.fraudType ?? 'Not set', (lossByType.get(c.fraudType ?? 'Not set') ?? 0) + (c.pesoLoss ?? 0));
-
   const weekly = new Map<string, { flaggedClaims: number; allClaims: number }>();
   const branches = new Map<string, { flaggedClaims: number; claims: number }>();
   for (const t of txns) {
@@ -64,11 +57,9 @@ export function computeDashboard(clusters: DashboardCluster[], txns: Transaction
   return {
     flagged: clusters.filter(isFlagged).length,
     confirmed: confirmed.length,
-    pesosLost: confirmed.reduce((sum, c) => sum + (c.pesoLoss ?? 0), 0),
     counterHolds: holds,
     timeToLinkHours: links.length ? Math.round(links.reduce((a, b) => a + b, 0) / links.length) : null,
     falseFlagRate: reviewed.length ? reviewed.filter((c) => c.status === 'Cleared').length / reviewed.length : null,
-    lossByType: [...lossByType].map(([type, loss]) => ({ type, loss })),
     weekly: [...weekly].sort(([a], [b]) => a.localeCompare(b)).map(([week, v]) => ({ week, ...v })),
     branchExposure: [...branches].sort(([a], [b]) => a.localeCompare(b))
       .map(([branch, v]) => ({ branch, ...v, percent: Math.round((v.flaggedClaims / v.claims) * 1000) / 10 })),

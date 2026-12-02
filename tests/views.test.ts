@@ -48,15 +48,14 @@ describe('network graph', () => {
 });
 
 describe('dashboard', () => {
-  it('counts flags, confirmed loss and branch exposure', () => {
+  it('counts flags, false-flag rate and branch exposure', () => {
     const rows = clusters.map((c, i) => ({
       id: c.id, receiverTokens: c.receiverTokens, tier: c.tier,
       status: i === 0 ? ('Confirmed' as const) : i === 1 ? ('Cleared' as const) : null,
-      fraudType: i === 0 ? 'Money mule collection' : null, pesoLoss: i === 0 ? 42000 : null,
     }));
     const d = computeDashboard(rows, seed.transactions, 2);
     expect(d.flagged).toBe(clusters.filter((c) => c.tier !== 'Low').length);
-    expect(d.pesosLost).toBe(42000);
+    expect(d.confirmed).toBe(1);
     expect(d.falseFlagRate).toBe(0.5);
     expect(d.branchExposure.map((b) => b.branch)).toEqual(['CEB', 'DVO', 'MKT', 'QC']);
     expect(d.weekly.reduce((sum, w) => sum + w.allClaims, 0)).toBe(seed.transactions.length);
