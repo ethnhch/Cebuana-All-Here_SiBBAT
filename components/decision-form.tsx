@@ -3,7 +3,6 @@
 import { useActionState } from 'react';
 import { decide } from '@/app/(staff)/queue/actions';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { CASE_STATUSES, FRAUD_TYPES } from '@/lib/cases';
@@ -17,17 +16,13 @@ export function DecisionForm({ detail }: { detail: CaseDetail }) {
   return (
     <form action={action} className="space-y-3">
       <input type="hidden" name="clusterId" value={detail.id} />
-      <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-1">
-          <Label htmlFor="status">Status</Label>
-          <select id="status" name="status" defaultValue={detail.status ?? 'Monitor'} className={selectClass}>
-            {CASE_STATUSES.map((s) => <option key={s}>{s}</option>)}
-          </select>
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="pesoLoss">Peso loss</Label>
-          <Input id="pesoLoss" name="pesoLoss" type="number" min={0} step={1} defaultValue={detail.pesoLoss ?? 0} />
-        </div>
+      {/* Peso loss is no longer entered here. Keep the stored value so saving a decision does not overwrite it. */}
+      <input type="hidden" name="pesoLoss" value={detail.pesoLoss ?? 0} />
+      <div className="space-y-1">
+        <Label htmlFor="status">Status</Label>
+        <select id="status" name="status" defaultValue={detail.status ?? 'Monitor'} className={selectClass}>
+          {CASE_STATUSES.map((s) => <option key={s}>{s}</option>)}
+        </select>
       </div>
       <div className="space-y-1">
         <Label htmlFor="fraudType">Fraud type</Label>

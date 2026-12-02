@@ -206,7 +206,7 @@ function CaseBody({ detail: d, canDecide, rawIds }: { detail: CaseDetail; canDec
               {d.reviews.map((r, i) => (
                 <p key={`${r.createdAt}-${i}`} className="rounded-lg border bg-card px-3 py-2 text-sm">
                   <span className="font-medium">{r.status}</span> · {when(r.createdAt)}
-                  {r.fraudType && <span className="block text-muted-foreground">{r.fraudType}{r.pesoLoss ? ` · ${peso(r.pesoLoss)}` : ''}</span>}
+                  {r.fraudType && <span className="block text-muted-foreground">{r.fraudType}</span>}
                   {r.note && <span className="block text-muted-foreground">“{r.note}”</span>}
                 </p>
               ))}
